@@ -1,0 +1,38 @@
+---
+description: Job Tracker product, stack, and engineering rules
+alwaysApply: true
+---
+
+# Job Tracker
+
+Build only the phase the user names. Stop there.
+
+## Product
+
+A job seeker pastes a job post (text or screenshot). The app extracts the details into a table. They add interview rounds to each application and see those rounds on a timeline.
+
+Later phases only, when asked: a company-wise interview question bank (difficulty, revision count, confidence) and an AI mock interview based on those questions.
+
+## Stack
+
+- Backend: Python, Django, Django REST Framework, MySQL, JWT (`djangorestframework-simplejwt`)
+- Frontend: React (Vite), TailwindCSS, React Router, TanStack Query
+- One repository with `backend/` and `frontend/`
+- Config through `.env`. Commit `.env.example`. Never commit secrets.
+
+## Rules
+
+1. Every record belongs to one user. Filter every query by `request.user`. A user must never read or change another user's data. Each phase needs tests that prove this.
+
+```python
+Job.objects.filter(user=request.user)  # required
+Job.objects.all()  # never
+```
+
+2. Keep apps small and separate: `accounts`, `jobs`. Add `questions` and `interviews` only in their phases.
+3. Put business logic in service functions, not in views.
+4. Validate all input in serializers. Return clear error messages.
+5. Every screen needs loading, empty, and error states, and must work on a phone.
+6. Write tests for each feature. Keep the code simple and readable. No clever abstractions.
+7. When questions exist, confidence is a value calculated from `revision_count`. Do not store it as a column.
+8. Before coding a phase, list the files you will create. After coding, give the exact commands to run and test it.
