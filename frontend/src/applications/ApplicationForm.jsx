@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import FormField from '../components/FormField.jsx'
+import Options from '../components/Options.jsx'
 import { fetchCompanies, formToPayload, saveApplication } from './api.js'
 import { STATUSES, WORK_MODES } from './constants.js'
 
@@ -9,14 +10,6 @@ function companyHint(companies) {
   if (companies.isPending) return 'Loading your companies…'
   if (companies.isError) return 'Could not load your companies. You can still type a name.'
   return undefined
-}
-
-function Options({ options }) {
-  return options.map(({ value, label }) => (
-    <option key={value} value={value}>
-      {label}
-    </option>
-  ))
 }
 
 // Without an `application` the form adds a new one.

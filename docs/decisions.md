@@ -96,3 +96,46 @@ Reason: The Phase 2 screen does not ask for one.
 Decision: A root package.json uses concurrently for `npm start`. Its backend script and
 first.bat use Windows paths.
 Reason: It is one small development dependency, and development happens on Windows.
+
+## 2026-12-14, Phase 3: Deleting a round leaves a gap in the stored order
+Decision: The timeline numbers rounds by position. A reorder saves them as 1, 2, 3 again.
+Reason: Only the relative order matters, so a delete does not need to rewrite other rounds.
+
+## 2026-12-14, Phase 3: Round order changes only through the reorder endpoint
+Decision: POST and PATCH ignore a given order.
+Reason: One place checks that the order is complete and valid.
+
+## 2026-12-14, Phase 3: A round time needs a date
+Decision: A time without a date is a 400 error. A Scheduled round without a date is allowed, but
+it is never upcoming, and the form says so.
+Reason: A time alone means nothing, while a date is often agreed later.
+
+## 2026-12-14, Phase 3: Upcoming goes by date, not time
+Decision: A round stays upcoming for its whole day. Rounds without a time come last on their day.
+Reason: It follows the phase rule and keeps today's interviews visible.
+
+## 2026-12-14, Phase 3: next_round ignores the application status
+Decision: Rejected and Withdrawn applications still show their next or latest round in the table.
+Reason: Only the upcoming list is meant to skip them.
+
+## 2026-12-14, Phase 3: Typical rounds start as Not scheduled
+Decision: They are added after existing rounds and do not change the application status.
+Reason: The user decides what has really happened.
+
+## 2026-12-14, Phase 3: Adding and reordering rounds lock the application
+Decision: select_for_update on the application row.
+Reason: Two requests at once cannot give two rounds the same order.
+
+## 2026-12-14, Phase 3: Clicking a table row opens the application
+Decision: Links and buttons in the row keep their own action, and the company name is a real link.
+Reason: The link makes the page reachable with a keyboard.
+
+## 2026-12-14, Phase 3: Dashboard cards only show counts
+Decision: They do not link to a filtered list.
+Reason: The phase does not ask for it.
+
+## 2026-12-14, Phase 3: Round names are unique within an application
+Decision: Adding or renaming a round to a name the application already has, in any case, is
+a 400 error on the name field. There is no database constraint.
+Reason: Two rounds with one name are hard to tell apart, and "Add typical rounds" already
+treats them as the same. Rounds saved before this rule stay as they are and can be edited.
