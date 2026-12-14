@@ -15,13 +15,83 @@ A web app for job seekers to keep a company-wise list of their job applications.
 
 ## Phases
 
-- [ ] Phase 1 Setup and accounts
+- [x] Phase 1 Setup and accounts
 - [ ] Phase 2 Companies and applications
 - [ ] Phase 3 Interview rounds and timeline
 - [ ] Phase 4 Paste or screenshot extraction
 - [ ] Phase 5 Dashboard, export and hardening
 - [ ] Phase 6 Question bank and confidence score
 - [ ] Phase 7 AI mock interview and scoring
+
+## Setup (Windows PowerShell)
+
+You need Python 3.12 or newer (developed on 3.14), Node 20.19 or newer, and PostgreSQL.
+
+**1. Create the database.** Open psql as the Postgres admin:
+
+```powershell
+psql -U postgres -h 127.0.0.1
+```
+
+Then run this with your own password. `CREATEDB` lets Django create the test database.
+
+```sql
+CREATE ROLE job_tracker WITH LOGIN CREATEDB PASSWORD 'choose-a-password';
+CREATE DATABASE job_tracker OWNER job_tracker;
+\q
+```
+
+**2. Set up the backend.** From the repo root:
+
+```powershell
+cd backend
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+Open `backend/.env`. Set `SECRET_KEY` to the printed value and `DB_PASSWORD` to the
+password from step 1. Then:
+
+```powershell
+python manage.py migrate
+```
+
+**3. Set up the frontend.** From the repo root:
+
+```powershell
+cd frontend
+npm install
+```
+
+## Run
+
+Use two terminals, both starting in the repo root.
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python manage.py runserver
+```
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Test
+
+```powershell
+# in backend/, with the virtualenv active
+python manage.py test
+
+# in frontend/
+npm test
+```
 
 ## Docs
 

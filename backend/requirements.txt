@@ -1,0 +1,7 @@
+# Python 3.12 or newer (developed on 3.14)
+Django~=5.2.20  # LTS, stays on 5.2.x security releases
+djangorestframework~=3.18.3
+djangorestframework-simplejwt~=5.5.1
+psycopg[binary]~=3.3.10
+python-dotenv~=1.2.4
+tzdata
