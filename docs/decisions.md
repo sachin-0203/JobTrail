@@ -91,3 +91,8 @@ Reason: The duplicate warning can link straight to it.
 ## 2026-12-14, Phase 2: No sort control on the page
 Decision: The page always shows newest first. Other orders are available through the API.
 Reason: The Phase 2 screen does not ask for one.
+
+## 2026-12-14, Phase 2: One command runs both servers
+Decision: A root package.json uses concurrently for `npm start`. Its backend script and
+first.bat use Windows paths.
+Reason: It is one small development dependency, and development happens on Windows.

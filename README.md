@@ -68,20 +68,32 @@ npm install
 
 ## Run
 
-Use two terminals, both starting in the repo root.
+Once, from the repo root, install the tool that runs both servers together:
 
 ```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-python manage.py runserver
+npm install
 ```
 
+Then start the backend and frontend with one command. Ctrl+C stops both.
+
 ```powershell
-cd frontend
-npm run dev
+npm start
 ```
 
 Open http://localhost:5173.
+
+To run one server alone, use `npm run backend` or `npm run frontend`.
+
+`.\first.bat` opens a prompt in `backend/` with the virtualenv active. In that prompt, `pm`
+is short for `python manage.py`:
+
+```powershell
+pm migrate
+pm check
+pm test
+```
+
+In any other PowerShell window, use `.\pm migrate` from `backend/`.
 
 ## Test
 
