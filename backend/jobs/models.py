@@ -59,3 +59,28 @@ class Application(models.Model):
 
     def __str__(self):
         return f"{self.role} at {self.company}"
+
+
+class Round(models.Model):
+    class Result(models.TextChoices):
+        NOT_SCHEDULED = "not_scheduled", "Not scheduled"
+        SCHEDULED = "scheduled", "Scheduled"
+        WAITING = "waiting", "Waiting"
+        CLEARED = "cleared", "Cleared"
+        NOT_CLEARED = "not_cleared", "Not cleared"
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="rounds")
+    order = models.PositiveIntegerField()
+    name = models.CharField(max_length=200)
+    date = models.DateField(null=True, blank=True)
+    time = models.TimeField(null=True, blank=True)
+    result = models.CharField(max_length=20, choices=Result, default=Result.NOT_SCHEDULED)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.application})"

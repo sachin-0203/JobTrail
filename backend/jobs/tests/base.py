@@ -1,7 +1,17 @@
+from datetime import datetime, timezone
+from unittest import mock
+
 from rest_framework.test import APITestCase
 
 from accounts.models import User
 from jobs import services
+
+# 20:00 UTC on 9 January is already 10 January in Asia/Kolkata, so "today" is the 10th.
+NOW = datetime(2030, 1, 9, 20, 0, tzinfo=timezone.utc)
+
+
+def freeze_today():
+    return mock.patch("django.utils.timezone.now", return_value=NOW)
 
 
 class JobsTestCase(APITestCase):
@@ -15,6 +25,9 @@ class JobsTestCase(APITestCase):
         data = {"company": company, "role": role, **fields}
         application, _ = services.create_application(user or self.user, data)
         return application
+
+    def add_round(self, application, name="Interview", **fields):
+        return services.add_round(application, {"name": name, **fields})
 
     def post(self, **data):
         return self.client.post("/api/applications", data, format="json")

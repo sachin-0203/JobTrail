@@ -1,8 +1,12 @@
-from django.db import IntegrityError, transaction
-from django.db.models import F, Q, Value
-from django.db.models.functions import Lower
+from datetime import time
 
-from .models import Application, Company
+from django.db import IntegrityError, transaction
+from django.db.models import Count, F, Max, Q, Value
+from django.db.models.functions import Lower
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+
+from .models import Application, Company, Round
 
 # Values allowed in ?ordering=, and what each one sorts by.
 ORDERING_FIELDS = {
@@ -11,6 +15,16 @@ ORDERING_FIELDS = {
     "applied_on": F("applied_on"),
     "company": Lower("company__name"),
 }
+
+TYPICAL_ROUNDS = [
+    "Applied",
+    "HR screening",
+    "Online assessment",
+    "Technical interview",
+    "Final HR round",
+]
+UPCOMING_LIMIT = 10
+CLOSED_STATUSES = [Application.Status.REJECTED, Application.Status.WITHDRAWN]
 
 
 def list_companies(user):
@@ -41,7 +55,11 @@ def find_or_create_company(user, name):
 
 
 def user_applications(user):
-    return Application.objects.filter(user=user).select_related("company")
+    return (
+        Application.objects.filter(user=user)
+        .select_related("company")
+        .prefetch_related("rounds")
+    )
 
 
 def list_applications(user, search="", status="", ordering="-created_at"):
@@ -92,3 +110,113 @@ def update_application(application, data):
         setattr(application, name, value)
     application.save()
     return application
+
+
+def user_rounds(user):
+    return Round.objects.filter(application__user=user)
+
+
+def list_rounds(application):
+    # A new query, so rounds changed after the application was loaded are included.
+    return Round.objects.filter(application=application)
+
+
+def lock_application(application):
+    """Make other requests that change the round order wait for this transaction."""
+    Application.objects.select_for_update().get(pk=application.pk)
+
+
+def next_order(application):
+    return (list_rounds(application).aggregate(last=Max("order"))["last"] or 0) + 1
+
+
+def check_round_name_is_free(application, name):
+    if list_rounds(application).filter(name__iexact=name).exists():
+        raise ValidationError(
+            {"name": [f'This application already has a round named "{name}". Use another name.']}
+        )
+
+
+@transaction.atomic
+def add_round(application, data):
+    lock_application(application)
+    check_round_name_is_free(application, data["name"])
+    return Round.objects.create(application=application, order=next_order(application), **data)
+
+
+@transaction.atomic
+def update_round(round, data):
+    lock_application(round.application)
+    # Checked only when the name changes, so older rounds that share a name stay editable.
+    if "name" in data and data["name"].lower() != round.name.lower():
+        check_round_name_is_free(round.application, data["name"])
+    for name, value in data.items():
+        setattr(round, name, value)
+    round.save(update_fields=[*data, "updated_at"])
+    return round
+
+
+@transaction.atomic
+def add_typical_rounds(application):
+    """Add the typical rounds that the application does not have yet."""
+    lock_application(application)
+    existing_names = {round.name.lower() for round in list_rounds(application)}
+    missing_names = [name for name in TYPICAL_ROUNDS if name.lower() not in existing_names]
+    first_order = next_order(application)
+    Round.objects.bulk_create(
+        Round(application=application, name=name, order=order)
+        for order, name in enumerate(missing_names, start=first_order)
+    )
+    return list_rounds(application)
+
+
+@transaction.atomic
+def reorder_rounds(application, round_ids):
+    lock_application(application)
+    rounds = {round.id: round for round in list_rounds(application)}
+    if sorted(round_ids) != sorted(rounds):
+        raise ValidationError(
+            {"round_ids": ["List every round of this application exactly once."]}
+        )
+    for order, round_id in enumerate(round_ids, start=1):
+        rounds[round_id].order = order
+    Round.objects.bulk_update(rounds.values(), ["order"])
+    return list_rounds(application)
+
+
+def list_upcoming_rounds(user):
+    return (
+        user_rounds(user)
+        .filter(result=Round.Result.SCHEDULED, date__gte=timezone.localdate())
+        .exclude(application__status__in=CLOSED_STATUSES)
+        .select_related("application__company")
+        .order_by("date", F("time").asc(nulls_last=True), "id")[:UPCOMING_LIMIT]
+    )
+
+
+def get_next_round(application):
+    """The earliest upcoming Scheduled round, else the last round, else None.
+
+    Works in Python on application.rounds.all(), so a list that prefetches the
+    rounds needs no query per application.
+    """
+    rounds = list(application.rounds.all())
+    today = timezone.localdate()
+    upcoming = [
+        round
+        for round in rounds
+        if round.result == Round.Result.SCHEDULED and round.date and round.date >= today
+    ]
+    if upcoming:
+        # Rounds without a time come last on their day, as in list_upcoming_rounds.
+        return min(upcoming, key=lambda r: (r.date, r.time is None, r.time or time.min, r.id))
+    return rounds[-1] if rounds else None
+
+
+def get_dashboard_summary(user):
+    rows = (
+        Application.objects.filter(user=user).values("status").annotate(count=Count("id")).order_by()
+    )
+    counts = {row["status"]: row["count"] for row in rows}
+    by_status = {status: counts.get(status, 0) for status in Application.Status.values}
+    return {"total": sum(by_status.values()), "by_status": by_status}

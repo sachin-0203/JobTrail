@@ -10,6 +10,7 @@ import EditApplication from '../applications/EditApplication.jsx'
 import Pagination from '../applications/Pagination.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import Modal from '../components/Modal.jsx'
+import Options from '../components/Options.jsx'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
 
 const controlClass = 'rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base'
@@ -177,11 +178,7 @@ export default function ApplicationsPage() {
           }}
         >
           <option value="">All statuses</option>
-          {STATUSES.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+          <Options options={STATUSES} />
         </select>
       </div>
 

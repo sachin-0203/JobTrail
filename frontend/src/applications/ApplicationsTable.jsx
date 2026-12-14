@@ -1,3 +1,6 @@
+import { Link, useNavigate } from 'react-router'
+import ResultChip from '../rounds/ResultChip.jsx'
+import { formatDateAndTime } from '../utils/dates.js'
 import { WORK_MODES } from './constants.js'
 import StatusChip from './StatusChip.jsx'
 
@@ -7,6 +10,7 @@ const COLUMNS = [
   'Location and work mode',
   'Experience',
   'Status',
+  'Next or latest round',
   'Actions',
 ]
 
@@ -22,14 +26,24 @@ function TwoLines({ first, second }) {
 }
 
 function ApplicationRow({ application, onEdit, onDelete }) {
-  const { company, role, email, phone, location, link } = application
+  const navigate = useNavigate()
+  const { company, role, email, phone, location, link, next_round: nextRound } = application
+  const detailPath = `/applications/${application.id}`
   const name = `${role} at ${company.name}`
   const workMode = WORK_MODES.find((option) => option.value === application.work_mode)?.label
 
+  function handleRowClick(event) {
+    // Links and buttons inside the row do their own thing, and so does selecting text.
+    const isControl = event.target.closest('a, button')
+    if (!isControl && !window.getSelection().toString()) navigate(detailPath)
+  }
+
   return (
-    <tr className="align-top">
+    <tr className="cursor-pointer align-top hover:bg-slate-50" onClick={handleRowClick}>
       <td className="max-w-64 px-4 py-3 break-words">
-        <div className="font-medium">{company.name}</div>
+        <Link to={detailPath} className="font-medium hover:underline">
+          {company.name}
+        </Link>
         <div className="text-slate-600">{role}</div>
         {link && (
           <a
@@ -57,6 +71,13 @@ function ApplicationRow({ application, onEdit, onDelete }) {
       </td>
       <td className="px-4 py-3">
         <StatusChip status={application.status} />
+      </td>
+      <td className="max-w-56 px-4 py-3 break-words">
+        <TwoLines
+          first={nextRound?.name}
+          second={nextRound && formatDateAndTime(nextRound.date, nextRound.time)}
+        />
+        {nextRound && <ResultChip result={nextRound.result} />}
       </td>
       <td className="px-4 py-3 whitespace-nowrap">
         <button
@@ -88,7 +109,7 @@ export default function ApplicationsTable({ applications, onEdit, onDelete }) {
       tabIndex={0}
       className="overflow-x-auto rounded-xl border border-slate-200 bg-white"
     >
-      <table className="w-full min-w-4xl text-left text-sm">
+      <table className="w-full min-w-5xl text-left text-sm">
         <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
           <tr>
             {COLUMNS.map((column) => (

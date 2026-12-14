@@ -17,7 +17,7 @@ A web app for job seekers to keep a company-wise list of their job applications.
 
 - [x] Phase 1 Setup and accounts
 - [x] Phase 2 Companies and applications
-- [ ] Phase 3 Interview rounds and timeline
+- [x] Phase 3 Interview rounds and timeline
 - [ ] Phase 4 Paste or screenshot extraction
 - [ ] Phase 5 Dashboard, export and hardening
 - [ ] Phase 6 Question bank and confidence score
