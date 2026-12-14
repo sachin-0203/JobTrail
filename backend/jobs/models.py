@@ -54,6 +54,7 @@ class Application(models.Model):
     applied_on = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status, default=Status.SAVED)
     notes = models.TextField(blank=True)
+    source_text = models.TextField(blank=True)  # The pasted job post, if there was one.
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

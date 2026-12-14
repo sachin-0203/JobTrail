@@ -6,7 +6,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from .models import Application, Company, Round
+from jobs.models import Application, Company, Round
 
 # Values allowed in ?ordering=, and what each one sorts by.
 ORDERING_FIELDS = {
@@ -87,10 +87,13 @@ def list_applications(user, search="", status="", ordering="-created_at"):
 def create_application(user, data):
     """Create an application from validated data, where "company" is a name.
 
+    "rounds" is an optional list of round data, saved in the given order.
+
     Returns the new application and the id of an earlier one with the same
     company and role, or None.
     """
     fields = dict(data)
+    rounds = fields.pop("rounds", [])
     company = find_or_create_company(user, fields.pop("company"))
     existing = (
         Application.objects.filter(user=user, company=company, role__iexact=fields["role"])
@@ -98,6 +101,10 @@ def create_application(user, data):
         .first()
     )
     application = Application.objects.create(user=user, company=company, **fields)
+    Round.objects.bulk_create(
+        Round(application=application, order=order, **round)
+        for order, round in enumerate(rounds, start=1)
+    )
     return application, existing.id if existing else None
 
 

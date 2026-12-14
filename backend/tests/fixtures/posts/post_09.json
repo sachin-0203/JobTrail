@@ -1,0 +1,23 @@
+{
+  "company": "Wonka Foods",
+  "role": "Accounts Executive",
+  "email": "",
+  "phone": "033-4000-1234",
+  "contact_name": "Anita Roy",
+  "location": "Kolkata",
+  "work_mode": "",
+  "experience": "Freshers welcome",
+  "salary": "3.5 LPA",
+  "skills": "",
+  "link": "",
+  "deadline": "",
+  "notes": "",
+  "rounds": [
+    {
+      "name": "Walk-in interview",
+      "date": "2030-01-20",
+      "time": "10:30",
+      "result": "scheduled"
+    }
+  ]
+}

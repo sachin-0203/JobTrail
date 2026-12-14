@@ -18,7 +18,7 @@ A web app for job seekers to keep a company-wise list of their job applications.
 - [x] Phase 1 Setup and accounts
 - [x] Phase 2 Companies and applications
 - [x] Phase 3 Interview rounds and timeline
-- [ ] Phase 4 Paste or screenshot extraction
+- [x] Phase 4 Paste or screenshot extraction
 - [ ] Phase 5 Dashboard, export and hardening
 - [ ] Phase 6 Question bank and confidence score
 - [ ] Phase 7 AI mock interview and scoring
@@ -103,6 +103,26 @@ python manage.py test
 
 # in frontend/
 npm test
+```
+
+## AI extraction
+
+Set these in `backend/.env`, then restart the backend. Without a key, everything else
+still works and `/api/extract` returns a 503 error.
+
+```
+AI_PROVIDER=gemini
+AI_MODEL=<model name>
+AI_API_KEY=<your key>
+AI_TIMEOUT_SECONDS=30
+```
+
+To check the quality on your own posts, replace the placeholder files in
+`backend/tests/fixtures/posts/` (a `.txt` post and a `.json` with the expected result), then:
+
+```powershell
+pm eval_extraction            # every post, one real API call each
+pm eval_extraction post_03    # only this one
 ```
 
 ## Docs

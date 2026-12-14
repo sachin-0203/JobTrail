@@ -1,0 +1,4 @@
+PLACEHOLDER - replace with a real post
+
+Summer internship at Stark Labs. Role: Machine Learning Intern. Stipend: 25,000 per month.
+Work from home. Skills: Python, PyTorch. Apply by 2030-04-30 at https://stark.example.com/intern

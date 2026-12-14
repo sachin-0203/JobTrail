@@ -1,9 +1,12 @@
-import re
-
 from rest_framework import serializers
 
 from .models import Application, Company, Round
 from .services import ORDERING_FIELDS, get_next_round
+from .uploads import MAX_IMAGE_BYTES, get_image_mime
+from .validators import is_valid_phone
+
+MAX_SOURCE_TEXT = 20_000
+MAX_ROUNDS_ON_CREATE = 50
 
 APPLICATION_FIELDS = [
     "company",
@@ -104,7 +107,7 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Application
-        fields = ["id", *APPLICATION_FIELDS, "created_at", "updated_at", "rounds"]
+        fields = ["id", *APPLICATION_FIELDS, "source_text", "created_at", "updated_at", "rounds"]
         read_only_fields = fields
 
 
@@ -118,8 +121,7 @@ class ApplicationInputSerializer(serializers.ModelSerializer):
         fields = APPLICATION_FIELDS
 
     def validate_phone(self, value):
-        digits = re.sub(r"[^0-9]", "", value)
-        if value and not (re.fullmatch(r"[0-9+\-(). ]+", value) and 7 <= len(digits) <= 15):
+        if value and not is_valid_phone(value):
             raise serializers.ValidationError(
                 "Enter a valid phone number with 7 to 15 digits, such as +91 98765 43210."
             )
@@ -129,6 +131,48 @@ class ApplicationInputSerializer(serializers.ModelSerializer):
         if value and not value.lower().startswith(("http://", "https://")):
             raise serializers.ValidationError("The link must start with http:// or https://.")
         return value
+
+
+class ApplicationCreateSerializer(ApplicationInputSerializer):
+    """Also accepts the pasted text and rounds, which are saved with the application."""
+
+    source_text = serializers.CharField(
+        max_length=MAX_SOURCE_TEXT, required=False, allow_blank=True
+    )
+    rounds = RoundSerializer(many=True, required=False, max_length=MAX_ROUNDS_ON_CREATE)
+
+    class Meta(ApplicationInputSerializer.Meta):
+        fields = [*APPLICATION_FIELDS, "source_text", "rounds"]
+
+    def validate_rounds(self, rounds):
+        names = [round["name"].lower() for round in rounds]
+        # Keyed by position, like the errors DRF reports for a list.
+        errors = {
+            index: {"name": ["Another round already has this name."]}
+            for index, name in enumerate(names)
+            if name in names[:index]
+        }
+        if errors:
+            raise serializers.ValidationError(errors)
+        return rounds
+
+
+class ExtractSerializer(serializers.Serializer):
+    text = serializers.CharField(max_length=MAX_SOURCE_TEXT, required=False, allow_blank=True)
+    image = serializers.FileField(required=False)
+
+    def validate_image(self, image):
+        if image.size > MAX_IMAGE_BYTES:
+            raise serializers.ValidationError("The image is too large. The limit is 5 MB.")
+        self.image_mime = get_image_mime(image)
+        if self.image_mime is None:
+            raise serializers.ValidationError("Upload a valid PNG, JPG or WebP image.")
+        return image
+
+    def validate(self, attrs):
+        if not attrs.get("text") and not attrs.get("image"):
+            raise serializers.ValidationError("Paste the job post or add a screenshot.")
+        return attrs
 
 
 class ApplicationListQuerySerializer(serializers.Serializer):

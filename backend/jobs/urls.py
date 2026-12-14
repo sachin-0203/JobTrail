@@ -19,5 +19,6 @@ urlpatterns = [
     path("rounds/upcoming", views.UpcomingRoundsView.as_view(), name="round-upcoming"),
     path("rounds/<int:pk>", views.RoundDetailView.as_view(), name="round-detail"),
     path("dashboard/summary", views.DashboardSummaryView.as_view(), name="dashboard-summary"),
+    path("extract", views.ExtractView.as_view(), name="extract"),
     path("companies", views.CompanyListView.as_view(), name="company-list"),
 ]

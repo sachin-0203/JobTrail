@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { fetchApplications } from '../applications/api.js'
 import ApplicationForm from '../applications/ApplicationForm.jsx'
 import ApplicationsTable from '../applications/ApplicationsTable.jsx'
@@ -21,7 +21,9 @@ export default function ApplicationsPage() {
   const [page, setPage] = useState(1)
   const [isAdding, setIsAdding] = useState(false)
   const [deleting, setDeleting] = useState(null)
-  const [duplicateOfId, setDuplicateOfId] = useState(null)
+  // The Add job page passes this along after saving a possible duplicate.
+  const location = useLocation()
+  const [duplicateOfId, setDuplicateOfId] = useState(location.state?.duplicateOfId ?? null)
   // The application being edited is in the address, so other pages can link to it.
   const [params, setParams] = useSearchParams()
   const editId = params.get('edit')
@@ -129,9 +131,14 @@ export default function ApplicationsPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Applications</h1>
-        <button type="button" className="btn-primary" onClick={() => setIsAdding(true)}>
-          Add application
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setIsAdding(true)}>
+            Add application
+          </button>
+          <Link to="/add-job" className="btn-primary">
+            Add from job post
+          </Link>
+        </div>
       </div>
 
       {duplicateOfId && (
