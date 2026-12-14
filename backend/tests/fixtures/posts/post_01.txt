@@ -1,0 +1,9 @@
+PLACEHOLDER - replace with a real post
+
+Acme Softwares is hiring a Backend Engineer!
+Location: Pune (Hybrid)
+Experience: 2-4 years
+Salary: 12-18 LPA
+Skills: Python, Django, PostgreSQL
+Send your resume to careers@acme.example.com or call Meera Shah on +91 98765 43210.
+Last date to apply: 2030-03-15

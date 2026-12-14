@@ -12,8 +12,20 @@ function companyHint(companies) {
   return undefined
 }
 
-// Without an `application` the form adds a new one.
-export default function ApplicationForm({ application, onCancel, onSaved }) {
+// Without an `application` the form adds a new one. The Add job page also passes:
+// - suggestion: values to start with, by field name
+// - emptyHint: text that marks the suggested fields that are still empty
+// - extraPayload: more data to save, such as rounds
+// - renderExtra: shows more inputs, and gets the API errors by field name
+export default function ApplicationForm({
+  application,
+  suggestion,
+  emptyHint,
+  extraPayload,
+  renderExtra,
+  onCancel,
+  onSaved,
+}) {
   const formRef = useRef(null)
   const queryClient = useQueryClient()
   const companies = useQuery({ queryKey: ['companies'], queryFn: fetchCompanies })
@@ -26,6 +38,10 @@ export default function ApplicationForm({ application, onCancel, onSaved }) {
     },
   })
   const isFieldError = mutation.error?.status === 400
+  const errors = (isFieldError && mutation.error.data) || {}
+  const values = application
+    ? { ...application, company: application.company.name }
+    : (suggestion ?? {})
 
   // The form is long, so bring the first field with an error into view.
   useEffect(() => {
@@ -34,13 +50,14 @@ export default function ApplicationForm({ application, onCancel, onSaved }) {
 
   function handleSubmit(event) {
     event.preventDefault()
-    mutation.mutate(formToPayload(new FormData(event.currentTarget)))
+    mutation.mutate({ ...formToPayload(new FormData(event.currentTarget)), ...extraPayload })
   }
 
   const field = (name) => ({
     name,
-    defaultValue: application?.[name] ?? '',
-    errors: isFieldError ? mutation.error.data?.[name] : undefined,
+    defaultValue: values[name] ?? '',
+    errors: errors[name],
+    emptyHint: suggestion && name in suggestion ? emptyHint : undefined,
     required: false,
   })
 
@@ -50,7 +67,6 @@ export default function ApplicationForm({ application, onCancel, onSaved }) {
         <FormField
           label="Company (required)"
           {...field('company')}
-          defaultValue={application?.company.name ?? ''}
           required
           maxLength={200}
           list="company-options"
@@ -67,7 +83,7 @@ export default function ApplicationForm({ application, onCancel, onSaved }) {
           as="select"
           label="Status"
           {...field('status')}
-          defaultValue={application?.status ?? 'saved'}
+          defaultValue={values.status ?? 'saved'}
         >
           <Options options={STATUSES} />
         </FormField>
@@ -87,6 +103,7 @@ export default function ApplicationForm({ application, onCancel, onSaved }) {
       </div>
       <FormField as="textarea" label="Skills" rows={2} {...field('skills')} />
       <FormField as="textarea" label="Notes" rows={4} {...field('notes')} />
+      {renderExtra?.(errors)}
 
       {mutation.isError && (
         <ErrorMessage>

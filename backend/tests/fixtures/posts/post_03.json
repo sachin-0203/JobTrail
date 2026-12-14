@@ -1,0 +1,29 @@
+{
+  "company": "Initech",
+  "role": "Data Analyst",
+  "email": "ravi@initech.example.com",
+  "phone": "",
+  "contact_name": "Ravi",
+  "location": "Bengaluru",
+  "work_mode": "on_site",
+  "experience": "",
+  "salary": "",
+  "skills": "",
+  "link": "",
+  "deadline": "",
+  "notes": "",
+  "rounds": [
+    {
+      "name": "HR screening",
+      "date": "2030-02-10",
+      "time": "11:00",
+      "result": "scheduled"
+    },
+    {
+      "name": "Technical interview",
+      "date": "",
+      "time": "",
+      "result": "not_scheduled"
+    }
+  ]
+}

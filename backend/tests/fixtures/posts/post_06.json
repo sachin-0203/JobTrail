@@ -1,0 +1,35 @@
+{
+  "company": "Hooli",
+  "role": "Product Manager",
+  "email": "",
+  "phone": "",
+  "contact_name": "",
+  "location": "Mumbai",
+  "work_mode": "",
+  "experience": "Minimum 6 years",
+  "salary": "Rs 30,00,000 per annum",
+  "skills": "",
+  "link": "",
+  "deadline": "",
+  "notes": "",
+  "rounds": [
+    {
+      "name": "Online assessment",
+      "date": "",
+      "time": "",
+      "result": "not_scheduled"
+    },
+    {
+      "name": "Case study",
+      "date": "",
+      "time": "",
+      "result": "not_scheduled"
+    },
+    {
+      "name": "Final HR round",
+      "date": "",
+      "time": "",
+      "result": "not_scheduled"
+    }
+  ]
+}

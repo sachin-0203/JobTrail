@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import GuestRoute from './auth/GuestRoute.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import AppLayout from './components/AppLayout.jsx'
+import AddJobPage from './pages/AddJobPage.jsx'
 import ApplicationDetailPage from './pages/ApplicationDetailPage.jsx'
 import ApplicationsPage from './pages/ApplicationsPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
@@ -19,6 +20,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/applications" element={<ApplicationsPage />} />
+          <Route path="/add-job" element={<AddJobPage />} />
           <Route path="/applications/:id" element={<ApplicationDetailPage />} />
         </Route>
       </Route>

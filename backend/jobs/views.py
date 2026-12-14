@@ -1,20 +1,27 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.exceptions import Throttled, ValidationError
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from . import services
 from .pagination import ApplicationPagination
 from .serializers import (
+    ApplicationCreateSerializer,
     ApplicationDetailSerializer,
     ApplicationInputSerializer,
     ApplicationListQuerySerializer,
     ApplicationListSerializer,
     CompanySerializer,
+    ExtractSerializer,
     ReorderSerializer,
     RoundSerializer,
     UpcomingRoundSerializer,
 )
+from .services.extraction import extract_job
+from .uploads import MAX_IMAGE_BYTES, InMemoryUploadHandler
 
 
 def get_user_application(user, pk):
@@ -37,7 +44,7 @@ class ApplicationListView(APIView):
         return paginator.get_paginated_response(ApplicationListSerializer(page, many=True).data)
 
     def post(self, request):
-        serializer = ApplicationInputSerializer(data=request.data)
+        serializer = ApplicationCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         application, existing_id = services.create_application(
             request.user, serializer.validated_data
@@ -120,3 +127,33 @@ class UpcomingRoundsView(APIView):
 class DashboardSummaryView(APIView):
     def get(self, request):
         return Response(services.get_dashboard_summary(request.user))
+
+
+class ExtractView(APIView):
+    """Suggests application fields from a job post. Saves nothing."""
+
+    parser_classes = [MultiPartParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "extract"
+
+    def throttled(self, request, wait):
+        raise Throttled(wait=wait, detail="You have reached the hourly extraction limit.")
+
+    def post(self, request):
+        # Both checks must come before request.data, which reads the upload.
+        content_length = int(request.META.get("CONTENT_LENGTH") or 0)
+        if content_length > MAX_IMAGE_BYTES + 1024 * 1024:  # room for the text
+            raise ValidationError({"image": ["The image is too large. The limit is 5 MB."]})
+        request._request.upload_handlers = [InMemoryUploadHandler(request._request)]
+
+        serializer = ExtractSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        text = serializer.validated_data.get("text")
+        image = serializer.validated_data.get("image")
+        return Response(
+            extract_job(
+                text=text,
+                image=image.read() if image else None,
+                image_mime=serializer.image_mime if image else None,
+            )
+        )

@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import ErrorMessage from './ErrorMessage.jsx'
 
 function navLinkClass({ isActive }) {
-  return `rounded-lg px-3 py-2 text-sm font-medium ${
+  return `rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-3 ${
     isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'
   }`
 }
@@ -27,9 +27,12 @@ export default function AppLayout() {
           <NavLink to="/applications" className={navLinkClass}>
             Applications
           </NavLink>
+          <NavLink to="/add-job" className={navLinkClass}>
+            Add job
+          </NavLink>
           <button
             type="button"
-            className="ml-auto rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+            className="ml-auto rounded-lg px-2 py-2 sm:px-3 text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100 disabled:opacity-60"
             disabled={mutation.isPending}
             onClick={() => mutation.mutate()}
           >

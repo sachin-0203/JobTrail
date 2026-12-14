@@ -139,3 +139,45 @@ Decision: Adding or renaming a round to a name the application already has, in a
 a 400 error on the name field. There is no database constraint.
 Reason: Two rounds with one name are hard to tell apart, and "Add typical rounds" already
 treats them as the same. Rounds saved before this rule stay as they are and can be edited.
+
+## 2026-12-14, Phase 4: Gemini is the first AI provider
+Decision: The google-genai SDK with generate_content. The model comes from AI_MODEL.
+Reason: It was chosen in .env. generate_content fits a single request with no stored conversation.
+
+## 2026-12-14, Phase 4: jobs/services.py became a package
+Decision: The code moved unchanged to jobs/services/__init__.py.
+Reason: services/extraction.py and services/providers/ need a folder with that name.
+
+## 2026-12-14, Phase 4: Uploaded images stay in memory
+Decision: POST /api/extract uses its own upload handler, and rejects requests over 6 MB before
+reading them.
+Reason: Django writes uploads over 2.5 MB to a temporary file by default.
+
+## 2026-12-14, Phase 4: Extraction returns stored codes
+Decision: work_mode and round results come back as on_site or not_scheduled, not as labels.
+Reason: The form can use the values directly.
+
+## 2026-12-14, Phase 4: Dates without a year use the next such date
+Decision: The prompt includes today's date. Anything less clear stays empty.
+Reason: Job posts often leave out the year, and the user checks every field.
+
+## 2026-12-14, Phase 4: Repeated round names get a number
+Decision: A second "Technical" becomes "Technical 2". A time without a date is cleared.
+Reason: Round names are unique in an application, and a time needs a date.
+
+## 2026-12-14, Phase 4: No automatic retries of AI calls
+Decision: One attempt, up to AI_TIMEOUT_SECONDS. Timeouts are a 504, other failures a 502.
+Reason: A retry would make the wait longer than the configured timeout.
+
+## 2026-12-14, Phase 4: Every extract request counts towards the limit
+Decision: Failed requests count too. Counts are in memory, like the login limit.
+Reason: It is what DRF's throttle does, and it protects the AI quota.
+
+## 2026-12-14, Phase 4: source_text holds only pasted text
+Decision: It is blank for screenshots. The detail response has it, the list does not, and no
+screen shows it yet.
+Reason: Images must not be stored, and the list should stay small.
+
+## 2026-12-14, Phase 4: eval_extraction does not count notes
+Decision: Notes are printed but not scored.
+Reason: They are free text, so there is no single right answer.

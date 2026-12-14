@@ -1,0 +1,16 @@
+{
+  "company": "Acme Softwares",
+  "role": "Backend Engineer",
+  "email": "careers@acme.example.com",
+  "phone": "+91 98765 43210",
+  "contact_name": "Meera Shah",
+  "location": "Pune",
+  "work_mode": "hybrid",
+  "experience": "2-4 years",
+  "salary": "12-18 LPA",
+  "skills": "Python, Django, PostgreSQL",
+  "link": "",
+  "deadline": "2030-03-15",
+  "notes": "",
+  "rounds": []
+}
