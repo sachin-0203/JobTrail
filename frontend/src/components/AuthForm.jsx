@@ -4,7 +4,7 @@ import FormField from './FormField.jsx'
 
 // Shared by Login and Register. `fields` are FormField props.
 export default function AuthForm({ title, fields, submitLabel, onSubmit, footer }) {
-  const mutation = useMutation({ mutationFn: onSubmit, networkMode: 'always' })
+  const mutation = useMutation({ mutationFn: onSubmit })
   const errors = mutation.error?.data ?? {}
   const hasFieldErrors = fields.some((field) => errors[field.name])
 

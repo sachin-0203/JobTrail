@@ -50,3 +50,44 @@ Reason: Nothing in this phase needs them.
 ## 2026-12-14, Phase 1: Vitest for frontend tests
 Decision: One extra development dependency.
 Reason: It shares the Vite setup and tests the refresh and retry logic.
+
+## 2026-12-14, Phase 2: Company is sent as a name and returned as an object
+Decision: Requests send "company": "Acme". Responses return {"id", "name"}.
+Reason: The form only needs a name, and the service finds or creates the company.
+
+## 2026-12-14, Phase 2: An existing company keeps its spelling
+Decision: Typing "acme" when "Acme" exists reuses "Acme".
+Reason: The first spelling wins, so one application cannot rename the others.
+
+## 2026-12-14, Phase 2: Companies are never deleted automatically
+Decision: Deleting or moving an application leaves its company in place.
+Reason: Nothing is lost by surprise, and the name stays in the suggestions.
+
+## 2026-12-14, Phase 2: Company website is stored but not editable
+Decision: The API returns it, but no screen or endpoint sets it yet.
+Reason: Phase 2 does not give it a place in the form.
+
+## 2026-12-14, Phase 2: Duplicate check runs only on create
+Decision: The create response includes possible_duplicate and existing_application_id, which is the
+newest match or null.
+Reason: The warning is only needed when adding.
+
+## 2026-12-14, Phase 2: Status and work mode values
+Decision: Stored as short codes such as in_process, with labels in the frontend.
+Reason: Labels can change without a data migration.
+
+## 2026-12-14, Phase 2: Phone and link rules
+Decision: Phones allow digits, spaces and + - ( ) . with 7 to 15 digits. Links must be http or https.
+Reason: It accepts international numbers and keeps unsafe links out of the page.
+
+## 2026-12-14, Phase 2: Sorting and bad query values
+Decision: Empty dates always sort last. An unknown status or ordering value returns a 400 error.
+Reason: Rows without a date are never the interesting ones, and mistakes are easy to see.
+
+## 2026-12-14, Phase 2: The application being edited is in the address
+Decision: The edit form opens from /applications?edit=<id>.
+Reason: The duplicate warning can link straight to it.
+
+## 2026-12-14, Phase 2: No sort control on the page
+Decision: The page always shows newest first. Other orders are available through the API.
+Reason: The Phase 2 screen does not ask for one.
