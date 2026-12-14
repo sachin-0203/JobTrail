@@ -31,7 +31,6 @@ export function AuthProvider({ children }) {
     queryFn: restoreSession,
     staleTime: Infinity,
     retry: false,
-    networkMode: 'always',
   })
 
   const startSession = useCallback(

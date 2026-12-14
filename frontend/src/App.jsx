@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router'
 import GuestRoute from './auth/GuestRoute.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
+import AppLayout from './components/AppLayout.jsx'
+import ApplicationsPage from './pages/ApplicationsPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
@@ -13,7 +15,10 @@ export default function App() {
         <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<DashboardPage />} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/applications" element={<ApplicationsPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

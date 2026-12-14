@@ -1,4 +1,12 @@
-export default function FormField({ label, name, errors = [], hint, ...inputProps }) {
+// `as` can be 'input', 'select' or 'textarea'. Options of a select go in `children`.
+export default function FormField({
+  as: Control = 'input',
+  label,
+  name,
+  errors = [],
+  hint,
+  ...controlProps
+}) {
   const hasError = errors.length > 0
   const message = hasError ? errors.join(' ') : hint
 
@@ -7,7 +15,7 @@ export default function FormField({ label, name, errors = [], hint, ...inputProp
       <label htmlFor={name} className="mb-1 block text-sm font-medium">
         {label}
       </label>
-      <input
+      <Control
         id={name}
         name={name}
         required
@@ -16,7 +24,7 @@ export default function FormField({ label, name, errors = [], hint, ...inputProp
         className={`w-full rounded-lg border bg-white px-3 py-2.5 text-base focus:outline-2 focus:outline-indigo-600 ${
           hasError ? 'border-red-500' : 'border-slate-300'
         }`}
-        {...inputProps}
+        {...controlProps}
       />
       {message && (
         <p
