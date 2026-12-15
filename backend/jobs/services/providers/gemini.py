@@ -4,7 +4,7 @@ import httpx2  # The HTTP client used by google-genai.
 from google import genai
 from google.genai import errors, types
 
-from .base import AIError, AITimeout, Provider
+from .base import AIBusy, AIError, AITimeout, Provider
 
 logger = logging.getLogger(__name__)
 
@@ -12,8 +12,11 @@ MESSAGES = {
     401: "The AI provider rejected the API key. Check AI_API_KEY on the server.",
     403: "The AI provider rejected the API key. Check AI_API_KEY on the server.",
     404: "The AI model was not found. Check AI_MODEL on the server.",
+}
+BUSY_MESSAGES = {
     429: "The AI provider's usage limit is reached. Please try again later.",
-    503: "The AI provider is overloaded. Please try again in a moment.",
+    500: "The AI provider had a problem. Please try again in a moment.",
+    503: None,  # The default message of AIBusy.
 }
 
 
@@ -26,7 +29,7 @@ class GeminiProvider(Provider):
         # The SDK does not retry by default, so the timeout covers the whole wait.
         client = genai.Client(
             api_key=self.api_key,
-            http_options=types.HttpOptions(timeout=self.timeout * 1000),  # milliseconds
+            http_options=types.HttpOptions(timeout=int(self.timeout * 1000)),  # milliseconds
         )
         # Errors are raised "from None" so the request never ends up in a traceback.
         try:
@@ -48,6 +51,8 @@ class GeminiProvider(Provider):
             logger.warning("Gemini request failed: %s %s", error.code, error.status)
             if error.code in (408, 504):
                 raise AITimeout() from None
+            if error.code in BUSY_MESSAGES:
+                raise AIBusy(BUSY_MESSAGES[error.code]) from None
             raise AIError(MESSAGES.get(error.code)) from None
 
         if not response.text:

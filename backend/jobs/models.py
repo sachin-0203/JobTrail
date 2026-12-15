@@ -58,6 +58,12 @@ class Application(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "status"], name="application_user_status"),
+            models.Index(fields=["user", "company"], name="application_user_company"),
+        ]
+
     def __str__(self):
         return f"{self.role} at {self.company}"
 
@@ -82,6 +88,25 @@ class Round(models.Model):
 
     class Meta:
         ordering = ["order", "id"]
+        indexes = [models.Index(fields=["application", "order"], name="round_application_order")]
 
     def __str__(self):
         return f"{self.name} ({self.application})"
+
+
+class ExtractionUsage(models.Model):
+    """How many AI extractions a user ran on one day. Holds no job post content."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="extraction_usage"
+    )
+    date = models.DateField()
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "date"], name="unique_usage_per_user_and_day"),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id} on {self.date}: {self.count}"

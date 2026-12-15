@@ -14,6 +14,12 @@ class AITimeout(AIError):
     default_detail = "The AI provider took too long to answer. Please try again."
 
 
+class AIBusy(AIError):
+    """The model is overloaded or out of quota. Another model may still work."""
+
+    default_detail = "The AI provider is overloaded. Please try again in a moment."
+
+
 class AINotConfigured(AIError):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = "Extraction is not set up on this server."

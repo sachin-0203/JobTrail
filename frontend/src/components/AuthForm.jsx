@@ -3,7 +3,7 @@ import ErrorMessage from './ErrorMessage.jsx'
 import FormField from './FormField.jsx'
 
 // Shared by Login and Register. `fields` are FormField props.
-export default function AuthForm({ title, fields, submitLabel, onSubmit, footer }) {
+export default function AuthForm({ title, fields, submitLabel, onSubmit, footer, notice }) {
   const mutation = useMutation({ mutationFn: onSubmit })
   const errors = mutation.error?.data ?? {}
   const hasFieldErrors = fields.some((field) => errors[field.name])
@@ -18,6 +18,11 @@ export default function AuthForm({ title, fields, submitLabel, onSubmit, footer 
       <p className="text-sm font-medium text-indigo-600">Job Tracker</p>
       <h1 className="mb-6 text-2xl font-semibold">{title}</h1>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        {notice && !mutation.isError && (
+          <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+            {notice}
+          </p>
+        )}
         {mutation.isError && !hasFieldErrors && (
           <ErrorMessage>{mutation.error.message}</ErrorMessage>
         )}

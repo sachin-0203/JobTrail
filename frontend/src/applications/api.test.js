@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formToPayload, listPath } from './api.js'
+import { exportPath, formToPayload, listPath } from './api.js'
 
 test('listPath leaves out empty filters and the first page', () => {
   expect(listPath({ search: ' ', status: '', page: 1 })).toBe('/applications')
@@ -8,6 +8,12 @@ test('listPath leaves out empty filters and the first page', () => {
 test('listPath trims and encodes the search text', () => {
   expect(listPath({ search: ' C++ & Go ', status: 'applied', page: 2 })).toBe(
     '/applications?search=C%2B%2B+%26+Go&status=applied&page=2',
+  )
+})
+
+test('exportPath keeps the filters but not the page', () => {
+  expect(exportPath({ search: 'go', status: 'offer', page: 3 })).toBe(
+    '/applications/export?search=go&status=offer',
   )
 })
 

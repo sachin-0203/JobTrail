@@ -1,7 +1,7 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { fetchApplications } from '../applications/api.js'
+import { fetchApplications, fetchCsv } from '../applications/api.js'
 import ApplicationForm from '../applications/ApplicationForm.jsx'
 import ApplicationsTable from '../applications/ApplicationsTable.jsx'
 import { STATUSES } from '../applications/constants.js'
@@ -12,6 +12,7 @@ import ErrorMessage from '../components/ErrorMessage.jsx'
 import Modal from '../components/Modal.jsx'
 import Options from '../components/Options.jsx'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
+import { saveFile } from '../utils/saveFile.js'
 
 const controlClass = 'rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base'
 
@@ -34,6 +35,10 @@ export default function ApplicationsPage() {
     queryKey: ['applications', filters],
     queryFn: () => fetchApplications(filters),
     placeholderData: keepPreviousData,
+  })
+
+  const download = useMutation({
+    mutationFn: async () => saveFile(await fetchCsv({ search, status }), 'applications.csv'),
   })
 
   const closeEdit = () => setParams({})
@@ -187,7 +192,18 @@ export default function ApplicationsPage() {
           <option value="">All statuses</option>
           <Options options={STATUSES} />
         </select>
+        <button
+          type="button"
+          className="btn-secondary whitespace-nowrap"
+          disabled={download.isPending || !list.data?.count}
+          onClick={() => download.mutate()}
+        >
+          {download.isPending ? 'Downloading…' : 'Download CSV'}
+        </button>
       </div>
+      {download.isError && (
+        <ErrorMessage>Could not download the CSV. {download.error.message}</ErrorMessage>
+      )}
 
       {renderList()}
 

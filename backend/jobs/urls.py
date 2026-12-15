@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("applications", views.ApplicationListView.as_view(), name="application-list"),
+    path("applications/export", views.ApplicationExportView.as_view(), name="application-export"),
     path("applications/<int:pk>", views.ApplicationDetailView.as_view(), name="application-detail"),
     path("applications/<int:pk>/rounds", views.RoundListView.as_view(), name="round-list"),
     path(

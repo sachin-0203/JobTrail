@@ -8,13 +8,14 @@ const fields = [
 ]
 
 export default function LoginPage() {
-  const { login } = useAuth()
+  const { login, notice } = useAuth()
   return (
     <AuthForm
       title="Log in"
       fields={fields}
       submitLabel="Log in"
       onSubmit={login}
+      notice={notice}
       footer={
         <>
           New here?{' '}

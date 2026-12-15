@@ -1,0 +1,51 @@
+# Start with: docker compose --env-file backend/.env up --build
+# All settings come from backend/.env. Only the values that differ in Docker are set here.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in backend/.env}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in backend/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in backend/.env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file: backend/.env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      # The nginx container below. Use 2 if another proxy in front of it handles HTTPS.
+      NUM_PROXIES: ${DOCKER_NUM_PROXIES:-1}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # Uses the Host "localhost", so keep localhost in ALLOWED_HOSTS.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as r; r.urlopen('http://localhost:8000/api/health', timeout=4)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    ports:
+      # Only this computer can open it. Put an HTTPS proxy in front for real use.
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db_data:

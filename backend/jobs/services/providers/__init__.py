@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.utils.module_loading import import_string
 
+from .backup import ProviderWithBackup
 from .base import AINotConfigured
 
 # To add a provider, write a Provider subclass and list it here.
@@ -20,4 +21,9 @@ def get_provider():
         )
     # Imported only when used, so other providers do not need this one's SDK.
     provider_class = import_string(PROVIDERS[settings.AI_PROVIDER])
-    return provider_class(settings.AI_API_KEY, settings.AI_MODEL, settings.AI_TIMEOUT_SECONDS)
+    timeout = settings.AI_TIMEOUT_SECONDS
+    provider = provider_class(settings.AI_API_KEY, settings.AI_MODEL, timeout)
+    if settings.AI_FALLBACK_MODEL in ("", settings.AI_MODEL):
+        return provider
+    backup = provider_class(settings.AI_API_KEY, settings.AI_FALLBACK_MODEL, timeout)
+    return ProviderWithBackup(provider, backup, timeout)

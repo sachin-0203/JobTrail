@@ -22,7 +22,8 @@ export function setSessionExpiredHandler(handler) {
 }
 
 // `body` is sent as JSON, or as it is when it is FormData (for file uploads).
-async function send(path, { method = 'GET', body } = {}) {
+// With `asFile`, a successful reply is returned as a Blob instead of JSON.
+async function send(path, { method = 'GET', body, asFile = false } = {}) {
   const isJson = body !== undefined && !(body instanceof FormData)
   const headers = {}
   if (isJson) headers['Content-Type'] = 'application/json'
@@ -38,6 +39,8 @@ async function send(path, { method = 'GET', body } = {}) {
   } catch {
     throw new ApiError(0, { detail: 'Cannot reach the server. Check your connection.' })
   }
+
+  if (asFile && response.ok) return response.blob()
 
   // Error pages and empty responses are not JSON.
   const data = await response.json().catch(() => null)

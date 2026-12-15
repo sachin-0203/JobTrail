@@ -8,7 +8,8 @@ from google.genai import errors
 
 from jobs.services.extraction import MAX_LENGTHS, extract_job, find_email, find_phone
 from jobs.services.providers import get_provider
-from jobs.services.providers.base import AIError, AINotConfigured, AITimeout
+from jobs.services.providers.backup import ProviderWithBackup
+from jobs.services.providers.base import AIBusy, AIError, AINotConfigured, AITimeout
 from jobs.services.providers.gemini import GeminiProvider
 
 from .base import freeze_today
@@ -173,7 +174,11 @@ class PromptTests(SimpleTestCase):
 
 
 @override_settings(
-    AI_PROVIDER="gemini", AI_MODEL="some-model", AI_API_KEY="key", AI_TIMEOUT_SECONDS=30
+    AI_PROVIDER="gemini",
+    AI_MODEL="some-model",
+    AI_FALLBACK_MODEL="",
+    AI_API_KEY="key",
+    AI_TIMEOUT_SECONDS=30,
 )
 class ProviderTests(SimpleTestCase):
     def test_provider_is_chosen_from_the_settings(self):
@@ -209,10 +214,11 @@ class ProviderTests(SimpleTestCase):
             (httpx2.ReadTimeout("slow"), AITimeout, "too long"),
             (httpx2.ConnectError("down"), AIError, "Could not reach"),
             (errors.ServerError(504, {}), AITimeout, "too long"),
-            (errors.ServerError(500, {}), AIError, "could not process"),
+            (errors.ServerError(500, {}), AIBusy, "had a problem"),
+            (errors.ServerError(503, {}), AIBusy, "overloaded"),
             (errors.ClientError(403, {}), AIError, "AI_API_KEY"),
             (errors.ClientError(404, {}), AIError, "AI_MODEL"),
-            (errors.ClientError(429, {}), AIError, "usage limit"),
+            (errors.ClientError(429, {}), AIBusy, "usage limit"),
         ]:
             with self.subTest(side_effect=side_effect), self.assertRaisesMessage(expected, message):
                 with mock.patch("jobs.services.providers.gemini.logger"):
@@ -221,3 +227,61 @@ class ProviderTests(SimpleTestCase):
     def test_gemini_without_an_answer(self):
         with self.assertRaisesMessage(AIError, "no answer"):
             self.call_gemini(return_value=SimpleNamespace(text=None))
+
+
+class BackupModelTests(SimpleTestCase):
+    def setUp(self):
+        self.main = mock.Mock(model="main")
+        self.backup = mock.Mock(model="backup")
+        self.backup.generate_json.return_value = "from backup"
+
+    def generate(self):
+        provider = ProviderWithBackup(self.main, self.backup, timeout=30)
+        return provider.generate_json("rules", text="post")
+
+    @override_settings(
+        AI_PROVIDER="gemini", AI_MODEL="a", AI_FALLBACK_MODEL="b", AI_API_KEY="key"
+    )
+    def test_backup_is_used_only_when_it_is_a_different_model(self):
+        provider = get_provider()
+        self.assertEqual((provider.main.model, provider.backup.model), ("a", "b"))
+        for value in ["", "a"]:
+            with self.subTest(value=value), self.settings(AI_FALLBACK_MODEL=value):
+                self.assertIsInstance(get_provider(), GeminiProvider)
+
+    def test_backup_is_not_called_when_the_main_model_works(self):
+        self.main.generate_json.return_value = "from main"
+        self.assertEqual(self.generate(), "from main")
+        self.backup.generate_json.assert_not_called()
+
+    def test_backup_answers_when_the_main_model_is_busy_or_slow(self):
+        for error in [AIBusy(), AITimeout()]:
+            with self.subTest(error=error), self.assertLogs("jobs", "WARNING") as logs:
+                self.main.generate_json.side_effect = error
+                self.assertEqual(self.generate(), "from backup")
+                self.assertEqual(
+                    self.backup.generate_json.call_args, self.main.generate_json.call_args
+                )
+                self.assertNotIn("post", logs.output[0])
+
+    def test_both_tries_share_the_time_limit(self):
+        self.main.generate_json.side_effect = AITimeout()
+        with (
+            mock.patch("jobs.services.providers.backup.time.monotonic", side_effect=[100, 115]),
+            mock.patch("jobs.services.providers.backup.logger"),
+        ):
+            self.generate()
+        self.assertEqual((self.main.timeout, self.backup.timeout), (15, 15))
+
+    def test_other_errors_do_not_use_the_backup(self):
+        self.main.generate_json.side_effect = AIError("bad key")
+        with self.assertRaisesMessage(AIError, "bad key"):
+            self.generate()
+        self.backup.generate_json.assert_not_called()
+
+    def test_error_of_the_backup_is_reported_when_both_fail(self):
+        self.main.generate_json.side_effect = AITimeout()
+        self.backup.generate_json.side_effect = AIBusy()
+        with mock.patch("jobs.services.providers.backup.logger"):
+            with self.assertRaises(AIBusy):
+                self.generate()

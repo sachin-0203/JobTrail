@@ -1,3 +1,4 @@
+from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.exceptions import Throttled, ValidationError
@@ -15,12 +16,15 @@ from .serializers import (
     ApplicationListQuerySerializer,
     ApplicationListSerializer,
     CompanySerializer,
+    DashboardSummarySerializer,
     ExtractSerializer,
     ReorderSerializer,
     RoundSerializer,
     UpcomingRoundSerializer,
 )
+from .services.export import stream_csv
 from .services.extraction import extract_job
+from .services.usage import count_extraction
 from .uploads import MAX_IMAGE_BYTES, InMemoryUploadHandler
 
 
@@ -56,6 +60,23 @@ class ApplicationListView(APIView):
                 "existing_application_id": existing_id,
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class ApplicationExportView(APIView):
+    """Downloads the list as CSV, with the same filters as the list itself."""
+
+    def get(self, request):
+        query = ApplicationListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        applications = services.list_applications(request.user, **query.validated_data)
+        return StreamingHttpResponse(
+            stream_csv(applications),
+            content_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": 'attachment; filename="applications.csv"',
+                "Cache-Control": "no-store",
+            },
         )
 
 
@@ -126,7 +147,8 @@ class UpcomingRoundsView(APIView):
 
 class DashboardSummaryView(APIView):
     def get(self, request):
-        return Response(services.get_dashboard_summary(request.user))
+        summary = services.get_dashboard_summary(request.user)
+        return Response(DashboardSummarySerializer(summary).data)
 
 
 class ExtractView(APIView):
@@ -150,6 +172,7 @@ class ExtractView(APIView):
         serializer.is_valid(raise_exception=True)
         text = serializer.validated_data.get("text")
         image = serializer.validated_data.get("image")
+        count_extraction(request.user)
         return Response(
             extract_job(
                 text=text,
