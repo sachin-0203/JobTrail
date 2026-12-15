@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useEffect } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import {
   apiRequest,
   publicRequest,
@@ -26,6 +26,8 @@ async function restoreSession() {
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient()
+  // A message for the Login page, such as after deleting the account.
+  const [notice, setNotice] = useState(null)
   const session = useQuery({
     queryKey: ME_KEY,
     queryFn: restoreSession,
@@ -36,6 +38,7 @@ export function AuthProvider({ children }) {
   const startSession = useCallback(
     ({ access, user }) => {
       setAccessToken(access)
+      setNotice(null)
       queryClient.setQueryData(ME_KEY, user)
     },
     [queryClient],
@@ -64,6 +67,7 @@ export function AuthProvider({ children }) {
 
   const value = {
     user: session.data,
+    notice,
     login: async (form) =>
       startSession(await publicRequest('/auth/login', { method: 'POST', body: form })),
     register: async (form) =>
@@ -71,6 +75,14 @@ export function AuthProvider({ children }) {
     logout: async () => {
       await publicRequest('/auth/logout', { method: 'POST' })
       endSession()
+    },
+    // The reply starts a new session, because the change ends all the old ones.
+    changePassword: async (form) =>
+      startSession(await apiRequest('/auth/change-password', { method: 'POST', body: form })),
+    deleteAccount: async (form) => {
+      await apiRequest('/auth/me', { method: 'DELETE', body: form })
+      endSession()
+      setNotice('Your account and all your data were deleted.')
     },
   }
   return <AuthContext value={value}>{children}</AuthContext>

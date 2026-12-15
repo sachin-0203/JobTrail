@@ -7,3 +7,5 @@ python-dotenv~=1.2.4
 tzdata
 google-genai~=3.9.0
 Pillow~=13.0.0
+django-cors-headers~=4.9.0
+gunicorn~=27.0.1  # production server, used in Docker

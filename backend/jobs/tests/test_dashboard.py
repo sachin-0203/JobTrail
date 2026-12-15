@@ -84,6 +84,7 @@ class SummaryTests(JobsTestCase):
                     "withdrawn": 0,
                     "no_response": 0,
                 },
+                "deadlines_soon": [],
             },
         )
 
@@ -91,3 +92,52 @@ class SummaryTests(JobsTestCase):
         summary = self.summary()
         self.assertEqual(summary["total"], 0)
         self.assertEqual(set(summary["by_status"].values()), {0})
+
+
+class DeadlinesSoonTests(JobsTestCase):
+    def setUp(self):
+        super().setUp()
+        patcher = freeze_today()  # today is 2030-01-10
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def deadlines(self):
+        return self.client.get("/api/dashboard/summary").data["deadlines_soon"]
+
+    def roles(self):
+        return [item["role"] for item in self.deadlines()]
+
+    def test_item(self):
+        application = self.add("Acme", "Engineer", deadline="2030-01-12", status="applied")
+        self.assertEqual(
+            self.deadlines(),
+            [
+                {
+                    "id": application.id,
+                    "company_name": "Acme",
+                    "role": "Engineer",
+                    "deadline": "2030-01-12",
+                    "status": "applied",
+                }
+            ],
+        )
+
+    def test_only_the_next_seven_days_soonest_first(self):
+        for day in ["17", "18", "09", "10", "12"]:
+            self.add(role=day, deadline=f"2030-01-{day}")
+        self.add(role="none")
+        self.assertEqual(self.roles(), ["10", "12", "17"])
+
+    def test_closed_applications_are_excluded(self):
+        for status in ["saved", "rejected", "withdrawn", "offer"]:
+            self.add(role=status, deadline="2030-01-11", status=status)
+        self.assertEqual(self.roles(), ["saved", "offer"])
+
+    def test_limit_is_ten(self):
+        for number in range(12):
+            self.add(role=str(number), deadline="2030-01-11")
+        self.assertEqual(len(self.roles()), 10)
+
+    def test_other_users_deadlines_are_hidden(self):
+        self.add(deadline="2030-01-11", user=self.other_user)
+        self.assertEqual(self.deadlines(), [])

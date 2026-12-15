@@ -181,3 +181,79 @@ Reason: Images must not be stored, and the list should stay small.
 ## 2026-12-14, Phase 4: eval_extraction does not count notes
 Decision: Notes are printed but not scored.
 Reason: They are free text, so there is no single right answer.
+
+## 2026-12-15, Phase 5: A backup AI model replaces "no automatic retries"
+Decision: When AI_MODEL is overloaded, out of quota or too slow, AI_FALLBACK_MODEL is tried once. The
+main model gets half of AI_TIMEOUT_SECONDS and the backup gets the rest.
+Reason: Gemini models are often overloaded one at a time. The total wait stays the same.
+
+## 2026-12-15, Phase 5: Postgres in Docker and CI
+Decision: The prompt said MySQL. The user chose Postgres.
+Reason: The app runs on Postgres, and tests should use the same database.
+
+## 2026-12-15, Phase 5: Changing the password ends every other session
+Decision: All refresh tokens are blacklisted, and this device gets a new one. Access tokens on other
+devices work until they expire, at most 15 minutes.
+Reason: The user stays where they are. Checking every access token would need a query per request.
+
+## 2026-12-15, Phase 5: Password checks are limited to 5 a minute per user
+Decision: Shared by change password and delete account.
+Reason: Someone who finds an open session cannot guess the password quickly.
+
+## 2026-12-15, Phase 5: The daily extraction limit is stored in the database
+Decision: A row per user and day, with a count and no content. Every valid request counts, even if
+the AI fails. It resets at midnight in Asia/Kolkata.
+Reason: A restart must not reset a limit that protects the AI bill.
+
+## 2026-12-15, Phase 5: Deadlines soon includes today and the 7 days after it
+Decision: On a Monday, a deadline on the next Monday is shown.
+Reason: Showing a deadline one day early is safer than one day late.
+
+## 2026-12-15, Phase 5: CSV values that look like formulas get a single quote
+Decision: This includes phone numbers that start with +. Work mode, status and results are written as
+labels. The filters are the same as on the page, and all pages are included.
+Reason: Safety in spreadsheets matters more than the extra character.
+
+## 2026-12-15, Phase 5: Page size is 20, or up to 50 with ?page_size=
+Decision: Larger or invalid values are not errors.
+Reason: It is how DRF works by default.
+
+## 2026-12-15, Phase 5: Logs leave out personal data
+Decision: Addresses are logged without the part after "?", and in production the messages of errors
+are hidden. nginx follows the same rule. The development error page still shows everything.
+Reason: Search text and database errors can contain names, emails and phone numbers.
+
+## 2026-12-15, Phase 5: One backend process with threads in Docker
+Decision: gunicorn runs 1 worker with 8 threads.
+Reason: The login, password and hourly limits are counted in memory. More processes need a shared
+cache such as Redis first.
+
+## 2026-12-15, Phase 5: HSTS lasts 30 days, without subdomains or preload
+Decision: SECURE_HSTS_SECONDS is 30 days.
+Reason: It is enough to protect returning users, and a mistake is not locked in for a year.
+
+## 2026-12-15, Phase 5: No CSRF middleware
+Decision: CSRF_TRUSTED_ORIGINS is read but has no effect yet.
+Reason: API calls need a token in a header, and the refresh cookie is SameSite=Strict.
+
+## 2026-12-15, Phase 5: ESLint for the frontend
+Decision: The recommended rules and the React hooks rules.
+Reason: It is the usual choice and needs no plugin for JSX from version 10.
+
+# Production checklist
+
+- [ ] `DEBUG=False`, and a new `SECRET_KEY` that is used nowhere else.
+- [ ] `ALLOWED_HOSTS` has the real domain, plus `localhost` for the health check.
+- [ ] HTTPS works. The proxy that handles it sets `X-Forwarded-Proto` and replaces any value
+      sent by the visitor.
+- [ ] `DOCKER_NUM_PROXIES` (or `NUM_PROXIES` without Docker) is the exact number of proxies.
+      Too low puts all visitors in one login limit. Too high lets them fake their address.
+- [ ] That proxy does not log the part of addresses after `?`.
+- [ ] A strong `DB_PASSWORD`, and a database that cannot be reached from the internet.
+- [ ] Daily database backups, and one restore that was really tested.
+- [ ] `AI_DAILY_LIMIT` is set, and the AI provider's account has its own spending limit.
+- [ ] The AI plan does not use your content for training, or users are told that it does.
+- [ ] `python manage.py check --deploy` shows only W003, W005 and W021, which are explained
+      above (CSRF, HSTS subdomains, HSTS preload).
+- [ ] `python manage.py flushexpiredtokens` runs every day, to clear old login tokens.
+- [ ] Something checks `/api/health` and alerts you when it is not 200.

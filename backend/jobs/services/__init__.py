@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import time, timedelta
 
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Max, Q, Value
@@ -24,6 +24,8 @@ TYPICAL_ROUNDS = [
     "Final HR round",
 ]
 UPCOMING_LIMIT = 10
+DEADLINE_DAYS = 7
+DEADLINE_LIMIT = 10
 CLOSED_STATUSES = [Application.Status.REJECTED, Application.Status.WITHDRAWN]
 
 
@@ -220,10 +222,26 @@ def get_next_round(application):
     return rounds[-1] if rounds else None
 
 
+def list_deadlines_soon(user):
+    today = timezone.localdate()
+    return (
+        Application.objects.filter(
+            user=user, deadline__range=(today, today + timedelta(days=DEADLINE_DAYS))
+        )
+        .exclude(status__in=CLOSED_STATUSES)
+        .select_related("company")
+        .order_by("deadline", "id")[:DEADLINE_LIMIT]
+    )
+
+
 def get_dashboard_summary(user):
     rows = (
         Application.objects.filter(user=user).values("status").annotate(count=Count("id")).order_by()
     )
     counts = {row["status"]: row["count"] for row in rows}
     by_status = {status: counts.get(status, 0) for status in Application.Status.values}
-    return {"total": sum(by_status.values()), "by_status": by_status}
+    return {
+        "total": sum(by_status.values()),
+        "by_status": by_status,
+        "deadlines_soon": list_deadlines_soon(user),
+    }

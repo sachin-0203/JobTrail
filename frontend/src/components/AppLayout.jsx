@@ -18,7 +18,7 @@ export default function AppLayout() {
       <header className="border-b border-slate-200 bg-white">
         <nav
           aria-label="Main"
-          className="mx-auto flex max-w-6xl items-center gap-1 px-2 py-2 sm:px-6"
+          className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-2 py-2 sm:px-6"
         >
           <span className="mr-4 hidden font-semibold text-indigo-600 sm:inline">Job Tracker</span>
           <NavLink to="/" end className={navLinkClass}>
@@ -29,6 +29,9 @@ export default function AppLayout() {
           </NavLink>
           <NavLink to="/add-job" className={navLinkClass}>
             Add job
+          </NavLink>
+          <NavLink to="/account" className={navLinkClass}>
+            Account
           </NavLink>
           <button
             type="button"

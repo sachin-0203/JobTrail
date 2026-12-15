@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { STATUSES } from '../applications/constants.js'
+import StatusChip from '../applications/StatusChip.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import LoadError from '../components/LoadError.jsx'
 import { fetchSummary, fetchUpcomingRounds } from '../rounds/api.js'
@@ -32,12 +33,14 @@ function CountCard({ label, count }) {
   )
 }
 
+// Used by two sections, which share one request.
+// Keys start with 'applications' so that changing an application refreshes them too.
+function useSummary() {
+  return useQuery({ queryKey: ['applications', 'summary'], queryFn: fetchSummary })
+}
+
 function StatusCounts() {
-  // Keys start with 'applications' so that changing an application refreshes them too.
-  const { data, error, isPending, refetch } = useQuery({
-    queryKey: ['applications', 'summary'],
-    queryFn: fetchSummary,
-  })
+  const { data, error, isPending, refetch } = useSummary()
   if (isPending) return <Loading>Loading counts…</Loading>
   if (error) return <LoadError message={error.message} onRetry={refetch} />
   if (data.total === 0) {
@@ -57,6 +60,40 @@ function StatusCounts() {
         <CountCard key={value} label={label} count={data.by_status[value]} />
       ))}
     </dl>
+  )
+}
+
+function DeadlinesSoon() {
+  const { data, error, isPending, refetch } = useSummary()
+  if (isPending) return <Loading>Loading deadlines…</Loading>
+  if (error) return <LoadError message={error.message} onRetry={refetch} />
+  if (data.deadlines_soon.length === 0) {
+    return (
+      <EmptyState>
+        <p>No deadlines in the next 7 days.</p>
+      </EmptyState>
+    )
+  }
+  return (
+    <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      {data.deadlines_soon.map((application) => (
+        <li key={application.id}>
+          <Link
+            to={`/applications/${application.id}`}
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50"
+          >
+            <span className="min-w-0 break-words">
+              <span className="block font-medium">{application.company_name}</span>
+              <span className="block text-sm text-slate-600">{application.role}</span>
+            </span>
+            <span className="flex items-center gap-3 text-sm">
+              {formatDateAndTime(application.deadline)}
+              <StatusChip status={application.status} />
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -109,6 +146,12 @@ export default function DashboardPage() {
           Applications by status
         </h2>
         <StatusCounts />
+      </section>
+      <section aria-labelledby="deadlines-title" className="flex flex-col gap-3">
+        <h2 id="deadlines-title" className="text-lg font-semibold">
+          Deadlines in the next 7 days
+        </h2>
+        <DeadlinesSoon />
       </section>
       <section aria-labelledby="upcoming-title" className="flex flex-col gap-3">
         <h2 id="upcoming-title" className="text-lg font-semibold">

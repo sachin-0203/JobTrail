@@ -79,6 +79,20 @@ class UpcomingRoundSerializer(RoundSerializer):
         fields = [*RoundSerializer.Meta.fields, "application_id", "company_name", "role"]
 
 
+class DeadlineSerializer(serializers.ModelSerializer):
+    company_name = serializers.CharField(source="company.name")
+
+    class Meta:
+        model = Application
+        fields = ["id", "company_name", "role", "deadline", "status"]
+
+
+class DashboardSummarySerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    by_status = serializers.DictField(child=serializers.IntegerField())
+    deadlines_soon = DeadlineSerializer(many=True)
+
+
 class ReorderSerializer(serializers.Serializer):
     round_ids = serializers.ListField(child=serializers.IntegerField())
 

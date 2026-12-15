@@ -69,6 +69,13 @@ class ListTests(JobsTestCase):
         self.assertIsNone(second.data["next"])
         self.assertEqual(self.list(page=3).status_code, 404)
 
+    def test_page_size_is_capped_at_fifty(self):
+        for number in range(52):
+            self.add(role=f"role {number}")
+        for page_size, expected in [("5", 5), ("50", 50), ("1000", 50), ("x", 20)]:
+            with self.subTest(page_size=page_size):
+                self.assertEqual(len(self.list(page_size=page_size).data["results"]), expected)
+
 
 class NextRoundTests(JobsTestCase):
     def setUp(self):

@@ -1,20 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import { MAX_TEXT_LENGTH } from './api.js'
 import { checkImage, getPastedImage, IMAGE_TYPES } from './imageFile.js'
 
 function ImagePreview({ image, onRemove }) {
-  const [url, setUrl] = useState(null)
+  const imgRef = useRef(null)
 
   useEffect(() => {
     const objectUrl = URL.createObjectURL(image)
-    setUrl(objectUrl)
+    imgRef.current.src = objectUrl
     return () => URL.revokeObjectURL(objectUrl)
   }, [image])
 
   return (
     <div className="flex flex-col items-start gap-2 rounded-lg border border-slate-200 bg-white p-3">
-      {url && <img src={url} alt="Screenshot to extract from" className="max-h-72 max-w-full" />}
+      <img ref={imgRef} alt="Screenshot to extract from" className="max-h-72 max-w-full" />
       <button type="button" className="btn-secondary text-sm" onClick={onRemove}>
         Remove image
       </button>
